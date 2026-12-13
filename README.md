@@ -32,6 +32,14 @@ On Arch Linux or Omarchy, install GCC, Make, CMake, Flex, Bison, and GLPK:
 sudo pacman -S --needed gcc make cmake flex bison glpk
 ```
 
+On Debian, Ubuntu, or Windows with WSL (Ubuntu):
+
+```bash
+sudo apt-get install -y g++ make cmake flex bison libglpk-dev
+```
+
+On macOS: `brew install cmake glpk flex bison`.
+
 From the root of the cloned repository:
 
 ```bash
@@ -100,6 +108,40 @@ The executable returns `0` for successful validation or a reported optimum,
 `1` for input or compiler errors, and `2` when solving finishes without a
 proven optimum.
 
+## Web demo: from a problem in English to a solved model
+
+The [web/](web/) folder holds a small local web page that puts an LLM in front
+of the compiler:
+
+1. **Describe** an optimization exercise in plain English.
+2. **Generate**: an LLM (called through [OpenRouter](https://openrouter.ai))
+   translates it into OptiLang, guided by the grammar and rules in
+   [web/system_prompt.md](web/system_prompt.md).
+3. **Review**: the program appears in an editable editor. Nothing runs until
+   you click *Compile & solve*, so a human stays in the loop.
+4. **Compile & solve**: the real `optilang` binary runs. The page shows each
+   compiler phase as passed, failed, or skipped, the error with a caret under
+   its line and column, or the optimal solution.
+5. **On error**: edit the program yourself, or click *Ask the LLM to fix it*,
+   which sends the compiler's message back to the LLM.
+
+The LLM's output is untrusted: the compiler's checks and GLPK's proof of
+optimality are the guarantees. For example, the "rectangle of perimeter 100
+with maximal area" exercise produces `length * width`, which the compiler
+rejects as nonlinear before it ever reaches GLPK.
+
+The server uses only the Python standard library. After building the compiler:
+
+```bash
+cp web/.env.example web/.env      # then paste your OpenRouter key into web/.env
+python3 web/server.py             # open http://localhost:8000
+```
+
+`web/.env` is listed in `.gitignore`, so the key is never committed. Set
+`OPTILANG_MOCK_LLM=1` to run the page without any API call (it returns
+[web/mock_output.opt](web/mock_output.opt)). On Windows, build and run the
+server inside WSL. See [web/README.md](web/README.md) for every setting.
+
 ## Tests
 
 ```bash
@@ -116,6 +158,7 @@ With CMake 3.16–3.19, run `(cd build/cmake && ctest --output-on-failure)`.
 | `include/core/` | AST, symbol table, and compiler interfaces |
 | `examples/` | Runnable continuous and mixed-integer models |
 | `tests/` | C++ unit tests and CTest command-line cases |
+| `web/` | Local web demo: LLM (OpenRouter) → OptiLang program → compiler and GLPK |
 | `docs/` | [Language specification](docs/STEP1_LANGUAGE_SPEC.md) and [AST and symbol table](docs/STEP2_AST_SYMBOL_TABLE.md) |
 | `CMakeLists.txt` | Build and test configuration |
 

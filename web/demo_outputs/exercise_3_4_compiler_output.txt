@@ -1,0 +1,23 @@
+$ optilang exercise_3_4_generated.opt   (exit code 0)
+
+[1/5] Parsing successful!
+[2/5] Symbol Table built!
+[3/5] Semantic analysis successful!
+[4/5] Linear IR generated!
+
+===== OptiLang Compilation =====
+Variables: 2
+Constraints: 6
+Objective: Declared
+Solve requested: Yes
+
+[5/5] Running GLPK optimizer...
+
+===== GLPK Solution =====
+Method: MILP
+Status: OPTIMAL
+x1 = 2600
+x2 = 7400
+profit = 70400
+
+Optimization completed successfully!

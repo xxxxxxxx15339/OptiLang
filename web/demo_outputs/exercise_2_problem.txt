@@ -1,0 +1,1 @@
+Exercise 2. Consider the problem of finding the rectangle of perimeter 100 whose area is maximal. Model and solve this problem.

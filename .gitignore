@@ -16,3 +16,9 @@
 *.o
 *.obj
 *.exe
+
+# Web demo secrets (OpenRouter API key)
+web/.env
+
+# Python cache
+__pycache__/

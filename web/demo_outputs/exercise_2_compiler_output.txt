@@ -1,0 +1,6 @@
+$ optilang exercise_2_generated.opt   (exit code 1)
+
+[1/5] Parsing successful!
+[2/5] Symbol Table built!
+
+Semantic error: semantic error at 8:16: nonlinear multiplication: two expressions depend on decision variables

@@ -1,0 +1,6 @@
+Exercise 3. An electrical parts manufacturing company produces two types of electrical switches, Type1 = 1S + 2R and Type2 = 1S + 1R (S: support, R: rocker). The company makes 10 dhs of profit from each switch of Type1 and 6 dhs from each switch of Type2. During a production day, the company has 10000 S and 14000 R. The company wants to maximize its profit.
+
+Exercise 4. In the context of exercise 3, we now also take into account the production times needed:
+— Type1 requires 4 seconds of cutting and 3 seconds of assembly.
+— Type2 requires 2 seconds of cutting and 1 second of assembly.
+The cutting and assembly capacities are respectively 7 hours and 5 hours per day. Model the problem of exercise 4.

@@ -1,0 +1,40 @@
+# Type1 = 1 Support + 2 Rocker, Type2 = 1 Support + 1 Rocker
+# Profit per unit: Type1 = 10 dhs, Type2 = 6 dhs
+# Daily availability: 10000 Support, 14000 Rocker
+# Production times: Type1 = 4s cutting + 3s assembly, Type2 = 2s cutting + 1s assembly
+# Capacities: cutting = 7 hours/day, assembly = 5 hours/day
+
+param profit_type1 = 10;
+param profit_type2 = 6;
+
+param support_per_type1 = 1;
+param support_per_type2 = 1;
+param rocker_per_type1 = 2;
+param rocker_per_type2 = 1;
+
+param support_capacity = 10000;
+param rocker_capacity = 14000;
+
+param cutting_time_type1 = 4;
+param cutting_time_type2 = 2;
+param assembly_time_type1 = 3;
+param assembly_time_type2 = 1;
+
+param cutting_capacity = 7 * 3600;
+param assembly_capacity = 5 * 3600;
+
+var x1: int;
+var x2: int;
+
+maximize profit: profit_type1*x1 + profit_type2*x2;
+
+subject to:
+    support_constraint: support_per_type1*x1 + support_per_type2*x2 <= support_capacity;
+    rocker_constraint: rocker_per_type1*x1 + rocker_per_type2*x2 <= rocker_capacity;
+    cutting_constraint: cutting_time_type1*x1 + cutting_time_type2*x2 <= cutting_capacity;
+    assembly_constraint: assembly_time_type1*x1 + assembly_time_type2*x2 <= assembly_capacity;
+    nonneg_x1: x1 >= 0;
+    nonneg_x2: x2 >= 0;
+
+solve;
+print x1, x2, profit;

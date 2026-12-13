@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OptiLang · from a problem to an optimal plan</title>
+<style>
+  :root {
+    --ink: #111A2C; --paper: #F5F3EC; --card: #FBFAF6; --line: #DDD7C8;
+    --body: #46505F; --muted: #7A8291; --accent: #A8461A; --teal: #1F6F78;
+    --ok: #1F7A4D; --okbg: #E3F1E8; --fail: #B42318; --failbg: #FBE9E7;
+    --warn: #9A5B00; --warnbg: #FDF1DC;
+    --mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--body);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { background: var(--ink); color: #F5F3EC; padding: 18px 28px;
+           display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: -0.3px; }
+  header .tag { color: #C3CCDA; font-size: 14px; }
+  header .model { margin-left: auto; font: 12px var(--mono); color: #7FC8CF; }
+  main { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 20px; padding: 22px 28px 40px; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+  section.panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+                  padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .step { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent); }
+  h2 { margin: -6px 0 0; font-size: 18px; color: var(--ink); }
+  .hint { font-size: 13px; color: var(--muted); margin: -4px 0 0; }
+  textarea { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 12px;
+             font: 14px/1.5 system-ui, sans-serif; color: var(--ink); background: #fff; resize: vertical; }
+  textarea:focus { outline: 2px solid #E9C9B5; border-color: var(--accent); }
+  #problem { min-height: 300px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button { font: 600 14px system-ui, sans-serif; border-radius: 10px; padding: 10px 16px; cursor: pointer;
+           border: 1px solid var(--line); background: #fff; color: var(--ink); }
+  button:hover:not(:disabled) { border-color: var(--ink); }
+  button.primary { background: var(--ink); color: #F5F3EC; border-color: var(--ink); }
+  button.primary:hover:not(:disabled) { background: #22304D; }
+  button.accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:disabled { opacity: .55; cursor: wait; }
+  button.chip { font-weight: 500; font-size: 13px; padding: 6px 12px; border-radius: 999px; }
+  .grow { flex: 1; }
+
+  /* editor with line numbers */
+  .editor { display: flex; border: 1px solid #2E3B57; border-radius: 10px; overflow: hidden; background: var(--ink); min-height: 360px; }
+  .gutter { padding: 12px 8px 12px 12px; text-align: right; color: #5E6B84; font: 13px/1.6 var(--mono);
+            user-select: none; white-space: pre; overflow: hidden; }
+  #code { flex: 1; border: 0; border-radius: 0; background: var(--ink); color: #E6E1D3;
+          font: 13px/1.6 var(--mono); padding: 12px; min-height: 360px; resize: none; white-space: pre; overflow: auto; tab-size: 2; }
+  #code:focus { outline: none; }
+  .empty-note { color: #8FA0B5; }
+
+  /* stages */
+  .stages { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .stage { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; padding: 10px 12px;
+           border-radius: 10px; border: 1px solid var(--line); background: #fff; transition: opacity .25s, transform .25s; }
+  .stage .icon { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+                 font-weight: 700; font-size: 14px; background: #EEEAE0; color: var(--muted); }
+  .stage .name { font-weight: 650; color: var(--ink); }
+  .stage .explain { font-size: 13px; color: var(--muted); }
+  .stage.ok .icon { background: var(--okbg); color: var(--ok); }
+  .stage.fail { border-color: #F0B8B0; background: var(--failbg); }
+  .stage.fail .icon { background: var(--fail); color: #fff; }
+  .stage.warn { border-color: #EBCB91; background: var(--warnbg); }
+  .stage.warn .icon { background: var(--warn); color: #fff; }
+  .stage.skip { opacity: .45; }
+  .stage.pending { opacity: 0; transform: translateY(6px); }
+
+  .box { border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .box.error { background: var(--failbg); border: 1px solid #F0B8B0; }
+  .box.result { background: #fff; border: 2px solid var(--ink); }
+  .box h3 { margin: 0; font-size: 15px; color: var(--ink); }
+  .msg { font: 13px/1.5 var(--mono); color: var(--fail); white-space: pre-wrap; word-break: break-word; }
+  .caret { font: 13px/1.5 var(--mono); background: var(--ink); color: #E6E1D3; border-radius: 8px; padding: 10px 12px;
+           white-space: pre; overflow-x: auto; margin: 0; }
+  .caret .mark { color: #F0A35E; font-weight: 700; }
+  .pill { display: inline-block; font: 700 12px system-ui; letter-spacing: 1px; padding: 4px 10px; border-radius: 999px; }
+  .pill.OPTIMAL { background: var(--okbg); color: var(--ok); }
+  .pill.other { background: var(--warnbg); color: var(--warn); }
+  table { border-collapse: collapse; width: 100%; font: 14px var(--mono); }
+  td { padding: 7px 4px; border-bottom: 1px solid var(--line); }
+  td.v { text-align: right; color: var(--ink); font-weight: 600; }
+  tr.objective td { font-weight: 700; color: var(--accent); border-bottom: 0; }
+  details { font-size: 13px; }
+  details pre { background: #F0EDE4; border-radius: 8px; padding: 10px; font: 12px/1.5 var(--mono);
+                white-space: pre-wrap; max-height: 260px; overflow: auto; }
+  #banner { display: none; margin: 16px 28px 0; padding: 12px 16px; border-radius: 10px;
+            background: var(--failbg); border: 1px solid #F0B8B0; color: var(--fail); }
+  .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent;
+             border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -1px; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .placeholder { color: var(--muted); font-size: 14px; padding: 18px; text-align: center; border: 1px dashed var(--line); border-radius: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>OptiLang</h1>
+  <span class="tag">Describe a problem · the LLM writes the model · you review it · our compiler checks and solves it</span>
+  <span class="model" id="model">…</span>
+</header>
+<div id="banner"></div>
+
+<main>
+  <section class="panel">
+    <span class="step">Step 1</span>
+    <h2>Describe the problem</h2>
+    <p class="hint">Write it like an exercise from the OR sheet, or load one.</p>
+    <div class="row">
+      <button class="chip" data-example="ex34">ES1 · Exercises 3 + 4</button>
+      <button class="chip" data-example="ex2">ES1 · Exercise 2</button>
+    </div>
+    <textarea id="problem" placeholder="A company produces two types of switches…"></textarea>
+    <button class="primary" id="generate">Generate OptiLang →</button>
+  </section>
+
+  <section class="panel">
+    <span class="step">Step 2</span>
+    <h2>Review the program</h2>
+    <p class="hint">Written by the LLM. Nothing runs until you click compile: read it, edit it if needed.</p>
+    <div class="editor">
+      <div class="gutter" id="gutter">1</div>
+      <textarea id="code" spellcheck="false" placeholder="The generated OptiLang program will appear here. You can also type one yourself."></textarea>
+    </div>
+    <button class="accent" id="compile">Compile &amp; solve →</button>
+  </section>
+
+  <section class="panel">
+    <span class="step">Step 3</span>
+    <h2>Compiler</h2>
+    <p class="hint">Each phase of our compiler, in order.</p>
+    <div id="output"><div class="placeholder">Compile a program to see it go through each phase.</div></div>
+  </section>
+</main>
+
+<script>
+const EXAMPLES = {
+  ex34: `Exercise 3. An electrical parts manufacturing company produces two types of electrical switches, Type1 = 1S + 2R and Type2 = 1S + 1R (S: support, R: rocker). The company makes 10 dhs of profit from each switch of Type1 and 6 dhs from each switch of Type2. During a production day, the company has 10000 S and 14000 R. The company wants to maximize its profit.
+
+Exercise 4. In the context of exercise 3, we now also take into account the production times needed:
+— Type1 requires 4 seconds of cutting and 3 seconds of assembly.
+— Type2 requires 2 seconds of cutting and 1 second of assembly.
+The cutting and assembly capacities are respectively 7 hours and 5 hours per day. Model the problem of exercise 4.`,
+  ex2: `Exercise 2. Consider the problem of finding the rectangle of perimeter 100 whose area is maximal. Model and solve this problem.`
+};
+
+const $ = (id) => document.getElementById(id);
+const problem = $("problem"), code = $("code"), gutter = $("gutter"), output = $("output");
+let lastError = "";
+
+function banner(text) {
+  const b = $("banner");
+  b.textContent = text || "";
+  b.style.display = text ? "block" : "none";
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+function updateGutter() {
+  const n = Math.max(1, code.value.split("\n").length);
+  gutter.textContent = Array.from({ length: n }, (_, i) => i + 1).join("\n");
+}
+code.addEventListener("input", updateGutter);
+code.addEventListener("scroll", () => { gutter.scrollTop = code.scrollTop; });
+
+async function api(path, payload) {
+  const response = await fetch(path, {
+    method: payload ? "POST" : "GET",
+    headers: { "Content-Type": "application/json" },
+    body: payload ? JSON.stringify(payload) : undefined,
+  });
+  const data = await response.json();
+  if (!response.ok || data.error && typeof data.error === "string") throw new Error(data.error || "Request failed");
+  return data;
+}
+
+async function busy(button, label, work) {
+  const original = button.innerHTML;
+  button.disabled = true;
+  button.innerHTML = `<span class="spinner"></span>${label}`;
+  banner("");
+  try { await work(); }
+  catch (error) { banner(error.message); }
+  finally { button.disabled = false; button.innerHTML = original; }
+}
+
+document.querySelectorAll("[data-example]").forEach((b) =>
+  b.addEventListener("click", () => { problem.value = EXAMPLES[b.dataset.example]; }));
+
+$("generate").addEventListener("click", () => {
+  if (!problem.value.trim()) { banner("Describe a problem first."); return; }
+  busy($("generate"), "Asking the LLM…", async () => {
+    const data = await api("/api/generate", { problem: problem.value });
+    code.value = data.code; updateGutter();
+    output.innerHTML = `<div class="placeholder">Program generated. Review it, then click <b>Compile &amp; solve</b>.</div>`;
+  });
+});
+
+$("compile").addEventListener("click", () => {
+  if (!code.value.trim()) { banner("There is no program to compile yet."); return; }
+  busy($("compile"), "Compiling…", async () => {
+    const result = await api("/api/compile", { code: code.value });
+    await render(result);
+  });
+});
+
+const ICON = { ok: "✓", fail: "✕", warn: "!", skip: "–" };
+
+async function render(r) {
+  let html = `<ul class="stages">` + r.stages.map((s) =>
+    `<li class="stage ${s.status} pending"><span class="icon">${ICON[s.status]}</span>
+       <div><div class="name">${escapeHtml(s.name)}</div><div class="explain">${escapeHtml(s.explain)}</div></div></li>`).join("") + `</ul>`;
+
+  if (r.error) {
+    lastError = r.error.all || r.error.message;
+    let where = "";
+    if (r.error.line) {
+      const pad = " ".repeat(String(r.error.line).length + 3 + Math.max(0, r.error.column - 1));
+      where = `<pre class="caret">${r.error.line} | ${escapeHtml(r.error.sourceLine)}\n<span class="mark">${pad}^</span></pre>`;
+    }
+    html += `<div class="box error" style="margin-top:14px">
+      <h3>The compiler stopped the program${r.error.line ? ` at line ${r.error.line}, column ${r.error.column}` : ""}</h3>
+      <div class="msg">${escapeHtml(r.error.message)}</div>${where}
+      <div class="row"><button class="primary" id="repair">Ask the LLM to fix it</button>
+      <span class="hint" style="margin:0">or edit the program yourself and compile again</span></div></div>`;
+  }
+
+  if (r.solution) {
+    const s = r.solution, optimal = s.status === "OPTIMAL";
+    const objective = (code.value.match(/\b(?:maximize|minimize)\s+([A-Za-z_]\w*)/) || [])[1];
+    const rows = s.values.map(([name, value]) =>
+      `<tr class="${name === objective ? "objective" : ""}"><td>${escapeHtml(name)}</td><td class="v">${escapeHtml(value)}</td></tr>`).join("");
+    html += `<div class="box result" style="margin-top:14px">
+      <div class="row"><h3 class="grow">Solution</h3><span class="pill ${optimal ? "OPTIMAL" : "other"}">${escapeHtml(s.status)}</span></div>
+      <div class="hint" style="margin:0">Method: ${s.method === "MILP" ? "MILP (branch-and-cut, int variables)" : escapeHtml(s.method)}</div>
+      ${rows ? `<table>${rows}</table>` : `<div class="hint" style="margin:0">No values printed.</div>`}
+      ${optimal ? "" : `<div class="hint" style="margin:0">The program is valid, but the solver found no optimal solution (exit code ${r.exitCode}).</div>`}
+    </div>`;
+  } else if (!r.error && r.exitCode === 0) {
+    html += `<div class="box result" style="margin-top:14px"><h3>Valid program</h3><div class="hint" style="margin:0">No <code>solve;</code> statement, so nothing was solved.</div></div>`;
+  }
+
+  html += `<details style="margin-top:12px"><summary>Raw compiler output (exit code ${r.exitCode})</summary><pre>${escapeHtml(r.stdout + r.stderr)}</pre></details>`;
+  output.innerHTML = html;
+
+  const repairButton = $("repair");
+  if (repairButton) repairButton.addEventListener("click", () =>
+    busy(repairButton, "Asking the LLM…", async () => {
+      const data = await api("/api/repair", { problem: problem.value, code: code.value, error: lastError });
+      code.value = data.code; updateGutter();
+      output.innerHTML = `<div class="placeholder">The LLM proposed a new version. Review it, then compile again.</div>`;
+    }));
+
+  // reveal the phases one after the other
+  for (const li of output.querySelectorAll(".stage")) {
+    await new Promise((done) => setTimeout(done, 180));
+    li.classList.remove("pending");
+  }
+}
+
+api("/api/info").then((info) => {
+  $("model").textContent = `model: ${info.model}`;
+  if (!info.hasKey) banner("No OpenRouter API key found. Put it in web/.env (see web/.env.example). You can still type a program and compile it.");
+  else if (!info.compiler) banner("The optilang binary was not found. Build the project first (see web/README.md).");
+}).catch(() => banner("Cannot reach the local server."));
+updateGutter();
+</script>
+</body>
+</html>

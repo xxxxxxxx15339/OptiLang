@@ -1,0 +1,15 @@
+param supports = 10000;
+param rockers  = 14000;
+param cuttingCapacity  = 7 * 3600;
+param assemblyCapacity = 5 * 3600;
+var type1: int;
+var type2: int;
+maximize profit: 10*type1 + 6*type2;
+subject to:
+  supportStock: type1 + type2 <= supports;
+  rockerStock:  2*type1 + type2 <= rockers;
+  cutting:      4*type1 + 2*type2 <= cuttingCapacity;
+  assembly:     3*type1 + type2 <= assemblyCapacity;
+  type1 >= 0;  type2 >= 0;
+solve;
+print type1, type2, profit;

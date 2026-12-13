@@ -1,0 +1,16 @@
+# Rectangle with sides x and y, perimeter 100, maximize area
+
+param perimeter = 100;
+
+var x: real;
+var y: real;
+
+maximize area: x * y;
+
+subject to:
+    c1: 2*x + 2*y = perimeter;
+    c2: x >= 0;
+    c3: y >= 0;
+
+solve;
+print x, y, area;
